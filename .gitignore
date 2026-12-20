@@ -1,0 +1,10 @@
+# Python environment (rebuilt by ./setup.sh)
+.venv/
+__pycache__/
+*.pyc
+
+# Rendered videos and uploads
+renders/
+
+# macOS
+.DS_Store

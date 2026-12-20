@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GNM Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body data-mode="plaster" data-phase="gate" data-source="camera">
+  <canvas id="studio" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top chrome">
+    <p class="mark">GNM Head, live</p>
+    <dl class="stats">
+      <div class="stat">
+        <dt class="sr">Frames per second</dt>
+        <dd><span id="fps">0</span><small>fps</small></dd>
+      </div>
+      <div class="stat">
+        <dt class="sr">Model time per frame</dt>
+        <dd><span id="ms">0</span><small>ms</small></dd>
+      </div>
+    </dl>
+  </header>
+
+  <main class="stage" id="stage" aria-label="Camera on the left of the line, GNM head comped on the right. Drag to move the line.">
+    <canvas id="frame" aria-hidden="true"></canvas>
+    <div class="b-layer"><canvas id="comp" aria-hidden="true"></canvas></div>
+
+    <div class="split" id="split" role="slider" tabindex="0" aria-label="Before and after split"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+    <p class="side side-a"><b>A</b> <span id="label-a">Camera</span></p>
+    <p class="side side-b"><b>B</b> GNM Head</p>
+
+    <p class="status" id="status" role="status">Waiting for the camera</p>
+
+    <section class="readout chrome" aria-label="Expression, as OpenXR blendshapes">
+      <ol id="bars"></ol>
+    </section>
+
+    <video id="result" playsinline controls loop hidden></video>
+
+    <section class="render-panel" id="render-panel" aria-live="polite" hidden>
+      <p class="render-title" id="render-title">Rendering your video</p>
+      <div class="render-track" aria-hidden="true"><div class="render-fill" id="render-fill"></div></div>
+      <p class="render-detail" id="render-detail">Uploading</p>
+      <button type="button" class="ghost" id="render-cancel">Cancel render</button>
+    </section>
+
+    <div class="learning" id="learning" aria-live="polite">
+      <p class="learning-word" id="learning-word">Learning your face</p>
+      <div class="learning-track" aria-hidden="true"><div class="learning-fill" id="learning-fill"></div></div>
+    </div>
+  </main>
+
+  <nav class="controls chrome" aria-label="View">
+    <div class="modes" role="radiogroup" aria-label="Render style">
+      <button type="button" role="radio" aria-checked="true" data-mode="plaster">Plaster</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="wire">Wire</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="points">Points</button>
+    </div>
+    <button type="button" class="ghost when-camera when-file" id="sweep" aria-pressed="false">Sweep the line</button>
+    <button type="button" class="ghost when-camera" id="relearn">Learn my face again</button>
+    <button type="button" class="ghost when-camera" id="open-file">Render a video file</button>
+
+    <p class="split-readout when-file" id="split-readout">Split at 50%</p>
+    <button type="button" class="primary small when-file" id="render">Render video</button>
+    <button type="button" class="ghost when-file when-result" id="to-camera">Back to camera</button>
+
+    <a class="primary small when-result" id="download" download="gnm-live.mp4" href="#">Download video</a>
+    <button type="button" class="ghost when-result" id="again">Adjust and render again</button>
+
+    <p class="keys when-camera"><kbd>H</kbd> clean frame <kbd>S</kbd> sweep <kbd>E</kbd> expression</p>
+  </nav>
+  <input type="file" id="file" accept="video/*" hidden>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="gate" id="gate">
+    <h1>See your face the way GNM&nbsp;does</h1>
+    <p>Google’s GNM Head models read your webcam on this Mac and lay a 17,821 vertex head over your face, frame by frame. Drag the line to compare, or drop in a video to render one. Nothing leaves this machine.</p>
+    <div class="gate-actions">
+      <button type="button" class="primary" id="start">Start camera</button>
+      <button type="button" class="ghost" id="gate-file">Or render a video file</button>
+    </div>
+    <p class="gate-error" id="gate-error" role="alert"></p>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
