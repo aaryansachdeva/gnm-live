@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="studio.css">
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
 </head>
-<body data-busy="1">
+<body data-busy="1" data-view="body">
   <div class="studio">
     <header class="bar">
       <p class="mark">GNM Body Studio</p>
@@ -22,42 +22,56 @@
 
     <main class="view" aria-label="Your 3D body">
       <canvas id="body"></canvas>
-      <p class="view-status" id="view-status">Loading Google's GNM Body</p>
+      <figure class="source" id="source" hidden>
+        <img id="source-img" alt="The photo your face was read from">
+        <figcaption>Your photo</figcaption>
+      </figure>
+      <div class="tape" id="tape" aria-hidden="true">
+        <span class="t-name" id="tape-name"></span>
+        <span class="t-val"><span id="tape-val"></span><span class="t-unit">cm</span></span>
+      </div>
+      <p class="view-status" id="view-status" role="status">Loading Google's GNM Body</p>
+      <p class="stats" id="stats"></p>
       <div class="view-tools">
         <div class="chips" role="radiogroup" aria-label="Expression" id="expressions"></div>
-        <div class="seg" role="radiogroup" aria-label="Pose" id="pose">
-          <button type="button" role="radio" aria-checked="true" data-pose="A">A-pose</button>
-          <button type="button" role="radio" aria-checked="false" data-pose="T">T-pose</button>
+        <div class="seg-pair">
+          <div class="seg" role="radiogroup" aria-label="Camera" id="views">
+            <button type="button" role="radio" aria-checked="true" data-view="body">Body</button>
+            <button type="button" role="radio" aria-checked="false" data-view="face">Face</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Pose" id="pose">
+            <button type="button" role="radio" aria-checked="true" data-pose="A">A-pose</button>
+            <button type="button" role="radio" aria-checked="false" data-pose="T">T-pose</button>
+          </div>
         </div>
       </div>
-      <p class="stats" id="stats"></p>
     </main>
 
     <aside class="panel" aria-label="Make your body">
       <section class="step" aria-labelledby="h-face">
         <h2 id="h-face"><span class="n">1</span>Your face</h2>
-        <p class="note">Front-facing photos work best. Nothing is uploaded.</p>
         <div class="cam" id="cam" hidden>
           <video id="cam-video" playsinline muted></video>
           <button type="button" class="btn small" id="snap">Take photo</button>
         </div>
         <div class="row">
           <div class="shots" id="shots"></div>
-          <button type="button" class="btn small" id="use-camera">Camera</button>
-          <button type="button" class="btn small" id="add-photos">Photos</button>
-          <button type="button" class="btn quiet small" id="random-face">Random face</button>
+          <button type="button" class="btn" id="use-camera">Camera</button>
+          <button type="button" class="btn" id="add-photos">Photos</button>
+          <button type="button" class="btn quiet" id="random-face">Random</button>
         </div>
         <label class="slider" id="likeness-row" hidden>
           <span class="s-label">Likeness</span>
           <span class="s-value" id="likeness-value">100%</span>
           <input type="range" id="likeness" min="0" max="100" value="100">
         </label>
+        <p class="note" id="face-note">A front-facing photo works best. It never leaves this computer.</p>
       </section>
 
       <section class="step" aria-labelledby="h-body">
         <h2 id="h-body"><span class="n">2</span>Your body
           <span class="h-tools">
-            <button type="button" class="btn small" id="random-body">Randomize</button>
+            <button type="button" class="btn small" id="random-body">Random</button>
             <button type="button" class="btn quiet small" id="reset">Reset</button>
           </span>
         </h2>
@@ -72,18 +86,21 @@
           <button type="button" role="radio" aria-checked="false" data-target="blender">Blender</button>
           <button type="button" role="radio" aria-checked="false" data-target="other">Other</button>
         </div>
-        <div class="opts">
-          <label class="opt">Format
-            <select id="format"><option value="fbx">FBX</option><option value="glb">GLB</option><option value="obj">OBJ (no rig)</option></select>
-          </label>
-          <label class="opt">Pose
-            <select id="export-pose"><option value="A">A-pose</option><option value="T">T-pose</option></select>
-          </label>
-          <label class="opt">Bones
-            <select id="names"><option value="mixamo">Mixamo</option><option value="gnm">GNM</option></select>
-          </label>
-          <label class="check"><input type="checkbox" id="blendshapes" checked> 68 face shapes</label>
-        </div>
+        <details class="more">
+          <summary><span id="opt-summary"></span><span class="more-cue">Change</span></summary>
+          <div class="opts">
+            <label class="opt">Format
+              <select id="format"><option value="fbx">FBX</option><option value="glb">GLB</option><option value="obj">OBJ (no rig)</option></select>
+            </label>
+            <label class="opt">Pose
+              <select id="export-pose"><option value="A">A-pose</option><option value="T">T-pose</option></select>
+            </label>
+            <label class="opt">Bones
+              <select id="names"><option value="mixamo">Mixamo</option><option value="gnm">GNM</option></select>
+            </label>
+            <label class="check"><input type="checkbox" id="blendshapes" checked> 68 face shapes</label>
+          </div>
+        </details>
         <button type="button" class="btn primary" id="export">Export</button>
         <p class="note" id="export-note"></p>
       </section>

@@ -94,6 +94,12 @@ eyes and teeth, a 64-joint rig with full fingers, and Google's 68 named face sha
 
 Preview expressions (smile, surprise, wink, frown) and A/T pose from the viewport.
 
+Made for screen recording: the camera frames itself (a head close-up beside your photo while you
+work on the face, a slow turntable of the whole body otherwise), and every body slider draws its
+tape measure on the body with the number in big type. Keys: **H** hides everything but the body,
+**F** frames the face, **B** the whole body. Drag to orbit; double-click to hand the camera back.
+Record at 1280x800 or 1920x1080; the interface scales up for 1080p windows.
+
 Limits of Google's preview model: geometry only (no hair, clothing or skin texture), and no pose
 correctives yet, so extreme bends lose a little volume. The face match uses GNM Head's photo
 prediction, so it captures face shape, not skin, hair or eye colour.

@@ -43,8 +43,9 @@ class StudioRoutes:
 
   async def mesh_response(self, extra: dict | None = None):
     st = await self.get()
-    verts = await self.run(st.vertices)
-    return web.Response(body=self.pack({"type": "body", **st.state(), **(extra or {})}, {"vertices": verts}),
+    verts, guides = await self.run(lambda: (lambda v: (v, st.guides(v)))(st.vertices()))
+    return web.Response(body=self.pack({"type": "body", **st.state(), "guides": guides, **(extra or {})},
+                                       {"vertices": verts}),
                         content_type="application/octet-stream")
 
   # ------------------------------------------------------------------ handlers

@@ -188,6 +188,41 @@ class Studio:
                                                          translation=np.zeros(3, np.float32)))
     return tr[:, :3, 3].astype(np.float32)
 
+  def guides(self, v: np.ndarray) -> dict:
+    """Where each slider's measurement sits on the shown body, so the viewer can draw the tape.
+
+    Lengths are bone lines through the body; girths are rings taken on the T-pose trunk (the
+    trunk does not move between A and T, the arms do).
+    """
+    J = {n: p for n, p in zip(self.names, self.joints(self.pose))}
+    skin = v[self.skin_idx]
+    floor, top = float(skin[:, 1].min()), float(skin[:, 1].max())
+    tv = v if self.pose == "T" else self.vertices(pose="T", expression=False)
+    TJ = J if self.pose == "T" else {n: p for n, p in zip(self.names, self.joints("T"))}
+    x = -float(np.abs(skin[skin[:, 1] < 0.6, 0]).max()) - 0.18
+    r = lambda a: np.round(np.asarray(a, np.float64), 4).tolist()
+    up = np.array([0, 0.05, 0])
+    g = {
+        "height": {"lines": [[[x, floor, 0], [x, top, 0]], [[x - 0.04, top, 0], [x + 0.04, top, 0]],
+                             [[x - 0.04, floor, 0], [x + 0.04, floor, 0]]], "anchor": [x, 0.5 * (floor + top), 0]},
+        "shoulders": {"lines": [r([J["left_arm"], J["right_arm"]])], "anchor": r(J["left_arm"] + up)},
+        "arms": {"lines": [r([J["left_arm"], J["left_elbow"], J["left_hand"]])], "anchor": r(J["left_elbow"])},
+        "legs": {"lines": [r([J["left_leg"], J["left_knee"], J["left_foot"],
+                              [J["left_foot"][0], floor, J["left_foot"][2]]])], "anchor": r(J["left_knee"])},
+        "torso": {"lines": [r([J["hips"], J["spine_1"], J["spine_2"], J["spine_3"], J["neck"]])],
+                  "anchor": r(J["spine_2"])},
+    }
+    for key, y in (("chest", TJ["spine_3"][1] + 0.4 * (TJ["neck"][1] - TJ["spine_3"][1])),
+                   ("waist", 0.5 * (TJ["spine_1"][1] + TJ["spine_2"][1])),
+                   ("hips", TJ["hips"][1] - 0.05)):
+      band = tv[self.trunk[np.abs(tv[self.trunk, 1] - y) < 0.01]]
+      if len(band) < 10:
+        continue
+      hull = band[ConvexHull(band[:, [0, 2]]).vertices]
+      ring = np.column_stack([hull[:, 0] * 1.015, np.full(len(hull), y), hull[:, 2] * 1.015])
+      g[key] = {"rings": [r(ring)], "anchor": r(ring[np.argmax(ring[:, 0])])}
+    return g
+
   # ------------------------------------------------------------------ measurements
   def _measure(self, v: np.ndarray, joints: np.ndarray) -> dict[str, float]:
     J = {n: joints[i] for i, n in enumerate(self.names)}
