@@ -40,8 +40,8 @@ const state = {
 
 function layoutStudio() {
   const portrait = innerWidth <= innerHeight;
-  if (portrait) studio.layout(0, -0.19, 0.46);
-  else studio.layout(0.2, 0, 0.66);
+  if (portrait) studio.layout(0, -0.31, 0.24);
+  else studio.layout(-0.25, -0.17, 0.36);  // the left half of the start screen; Body Studio has the right
 }
 
 function layoutStage() {

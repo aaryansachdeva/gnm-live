@@ -81,17 +81,28 @@
 
   <p class="notice" id="notice" role="status" hidden></p>
 
-  <section class="gate" id="gate">
-    <h1>See your face the way GNM&nbsp;does</h1>
-    <p>Google’s GNM Head models read your webcam on this Mac and lay a 17,821 vertex head over your face, frame by frame. Drag the line to compare, or drop in a video to render one. Nothing leaves this machine.</p>
-    <div class="gate-actions">
-      <button type="button" class="primary" id="start">Start camera</button>
-      <button type="button" class="ghost" id="gate-file">Or render a video file</button>
-      <a class="ghost" href="/studio">Make your 3D body</a>
+  <canvas id="body-preview" aria-hidden="true"></canvas>
+  <section class="gate" id="gate" aria-label="Choose a tool">
+    <p class="gate-lede">Google’s GNM models, running on this Mac. Nothing leaves it.</p>
+    <div class="choice live">
+      <h1>GNM Live</h1>
+      <p>Your face as a live 3D head, laid over your webcam or any video you drop in.</p>
+      <div class="gate-actions">
+        <button type="button" class="primary" id="start">Start camera</button>
+        <button type="button" class="ghost" id="gate-file">Render a video file</button>
+      </div>
+      <p class="gate-error" id="gate-error" role="alert"></p>
     </div>
-    <p class="gate-error" id="gate-error" role="alert"></p>
+    <div class="choice body">
+      <h2>Body Studio</h2>
+      <p>Your face on a full 3D body. Shape it in real centimetres, then export it rigged for Unreal, Unity or Blender.</p>
+      <div class="gate-actions">
+        <a class="primary" href="/studio">Open Body Studio</a>
+      </div>
+    </div>
   </section>
 
   <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/home-body.js"></script>
 </body>
 </html>
