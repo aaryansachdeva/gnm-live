@@ -9,6 +9,8 @@ original, **B** is the GNM head comped on top.
 - Three looks: plaster cast, wireframe, point cloud
 - Render any video file back to an MP4 with the head comped on, at full resolution with the
   original audio
+- **New: GNM Body Studio.** Put your face on Google's GNM Body, shape it in real centimetres,
+  and export it rigged (64 joints, 68 face shapes) for Unreal, Unity or Blender
 - Everything runs on your own computer. Nothing is uploaded anywhere.
 
 ## What you need
@@ -71,6 +73,36 @@ Finished renders are kept in `renders/`. Delete them whenever you like.
 
 From the command line: `source .venv/bin/activate && python scripts/render_file.py clip.mov 0.5 plaster`
 (split from 0 to 1, then `plaster`, `wire` or `points`; add `--sweep` to animate the line).
+
+## GNM Body Studio: your digital double
+
+Open **http://localhost:8765/studio** (or **Make your 3D body** on the start screen). Built on
+Google's GNM Body (released 2026-12-21, Apache 2.0): one 37,105-vertex body with head, hands,
+eyes and teeth, a 64-joint rig with full fingers, and Google's 68 named face shapes.
+
+1. **Your face:** take a photo with your webcam or add one to three photos. GNM Head reads your
+   face and it goes onto the body (Likeness blends it in or out).
+2. **Your body:** sliders in real centimetres: height, shoulder width, chest, waist, hips, leg,
+   arm and torso length. Moving one shifts the others the way real bodies vary. Randomize for a
+   new person.
+3. **Export** for Unreal, Unity, Blender or anything else:
+   - **GLB** (rigged): Blender, Unity (glTFast) and Unreal (glTF import).
+   - **FBX** (rigged): needs Blender installed (free); the studio drives it in the background.
+   - **OBJ**: the mesh only.
+   - Options: A-pose or T-pose, Mixamo bone names (so Mixamo animations retarget) or GNM's own,
+     and the 68 face shapes as blendshapes (jaw drop, smile, blink...).
+
+Preview expressions (smile, surprise, wink, frown) and A/T pose from the viewport.
+
+Limits of Google's preview model: geometry only (no hair, clothing or skin texture), and no pose
+correctives yet, so extreme bends lose a little volume. The face match uses GNM Head's photo
+prediction, so it captures face shape, not skin, hair or eye colour.
+
+How it fits together: GNM Body numbers its head vertices differently from GNM Head, so
+`gnmlive/bodymap.py` recovers the exact vertex map by walking the identical quad topology. The
+matched head is aligned onto the body's head and faded out down the neck; body sliders move
+Google's skeleton-PCA and build parameters along directions learned from sampled bodies
+(`gnmlive/studio.py`). Your Discord or community link goes in `web/js/config.js`.
 
 ## How it works
 

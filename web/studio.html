@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GNM Body Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="studio.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body data-busy="1">
+  <div class="studio">
+    <header class="bar">
+      <p class="mark">GNM Body Studio</p>
+      <nav class="links">
+        <a href="/" class="link">GNM Live</a>
+        <a href="#" class="discord" id="discord" hidden target="_blank" rel="noopener">Join the Discord</a>
+      </nav>
+    </header>
+
+    <main class="view" aria-label="Your 3D body">
+      <canvas id="body"></canvas>
+      <p class="view-status" id="view-status">Loading Google's GNM Body</p>
+      <div class="view-tools">
+        <div class="chips" role="radiogroup" aria-label="Expression" id="expressions"></div>
+        <div class="seg" role="radiogroup" aria-label="Pose" id="pose">
+          <button type="button" role="radio" aria-checked="true" data-pose="A">A-pose</button>
+          <button type="button" role="radio" aria-checked="false" data-pose="T">T-pose</button>
+        </div>
+      </div>
+      <p class="stats" id="stats"></p>
+    </main>
+
+    <aside class="panel" aria-label="Make your body">
+      <section class="step" aria-labelledby="h-face">
+        <h2 id="h-face"><span class="n">1</span>Your face</h2>
+        <p class="note">Front-facing photos work best. Nothing is uploaded.</p>
+        <div class="cam" id="cam" hidden>
+          <video id="cam-video" playsinline muted></video>
+          <button type="button" class="btn small" id="snap">Take photo</button>
+        </div>
+        <div class="row">
+          <div class="shots" id="shots"></div>
+          <button type="button" class="btn small" id="use-camera">Camera</button>
+          <button type="button" class="btn small" id="add-photos">Photos</button>
+          <button type="button" class="btn quiet small" id="random-face">Random face</button>
+        </div>
+        <label class="slider" id="likeness-row" hidden>
+          <span class="s-label">Likeness</span>
+          <span class="s-value" id="likeness-value">100%</span>
+          <input type="range" id="likeness" min="0" max="100" value="100">
+        </label>
+      </section>
+
+      <section class="step" aria-labelledby="h-body">
+        <h2 id="h-body"><span class="n">2</span>Your body
+          <span class="h-tools">
+            <button type="button" class="btn small" id="random-body">Randomize</button>
+            <button type="button" class="btn quiet small" id="reset">Reset</button>
+          </span>
+        </h2>
+        <div class="sliders" id="sliders"></div>
+      </section>
+
+      <section class="step" aria-labelledby="h-export">
+        <h2 id="h-export"><span class="n">3</span>Export</h2>
+        <div class="seg wide" role="radiogroup" aria-label="Where it is going" id="target">
+          <button type="button" role="radio" aria-checked="true" data-target="unreal">Unreal</button>
+          <button type="button" role="radio" aria-checked="false" data-target="unity">Unity</button>
+          <button type="button" role="radio" aria-checked="false" data-target="blender">Blender</button>
+          <button type="button" role="radio" aria-checked="false" data-target="other">Other</button>
+        </div>
+        <div class="opts">
+          <label class="opt">Format
+            <select id="format"><option value="fbx">FBX</option><option value="glb">GLB</option><option value="obj">OBJ (no rig)</option></select>
+          </label>
+          <label class="opt">Pose
+            <select id="export-pose"><option value="A">A-pose</option><option value="T">T-pose</option></select>
+          </label>
+          <label class="opt">Bones
+            <select id="names"><option value="mixamo">Mixamo</option><option value="gnm">GNM</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="blendshapes" checked> 68 face shapes</label>
+        </div>
+        <button type="button" class="btn primary" id="export">Export</button>
+        <p class="note" id="export-note"></p>
+      </section>
+    </aside>
+  </div>
+  <input type="file" id="photo-files" accept="image/*" multiple hidden>
+  <script type="module" src="js/body-studio.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+"""HTTP routes for GNM Body Studio (/studio and /api/body/*). The studio loads on first use."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+
+import cv2
+import numpy as np
+from aiohttp import web
+
+log = logging.getLogger("gnmlive.studio")
+EXPORT_TYPES = {"glb": "model/gltf-binary", "fbx": "application/octet-stream", "obj": "text/plain"}
+
+
+class StudioRoutes:
+
+  def __init__(self, engine, pack, web_dir):
+    self.engine = engine
+    self.pack = pack
+    self.web = web_dir
+    self.studio = None
+    self.loading = asyncio.Lock()
+
+  async def get(self):
+    async with self.loading:
+      if self.studio is None:
+        from gnmlive.studio import Studio
+        loop = asyncio.get_running_loop()
+        self.studio = await loop.run_in_executor(None, Studio, self.engine)
+        log.info("body studio ready")
+    return self.studio
+
+  async def run(self, fn, *args):
+    st = await self.get()
+
+    def locked():
+      with st.lock:
+        return fn(*args)
+
+    return await asyncio.get_running_loop().run_in_executor(None, locked)
+
+  async def mesh_response(self, extra: dict | None = None):
+    st = await self.get()
+    verts = await self.run(st.vertices)
+    return web.Response(body=self.pack({"type": "body", **st.state(), **(extra or {})}, {"vertices": verts}),
+                        content_type="application/octet-stream")
+
+  # ------------------------------------------------------------------ handlers
+  async def page(self, _req):
+    return web.FileResponse(self.web / "studio.html")
+
+  async def topology(self, _req):
+    st = await self.get()
+    return web.Response(
+        body=self.pack({"type": "body-topology", "specs": st.slider_specs(), "expressions": list(_expr_names()),
+                        **st.state()}, st.topology()),
+        content_type="application/octet-stream")
+
+  async def mesh(self, _req):
+    return await self.mesh_response()
+
+  async def slider(self, req):
+    body = await req.json()
+    st = await self.get()
+    await self.run(st.set_slider, body["key"], float(body["value"]))
+    return await self.mesh_response()
+
+  async def action(self, req):
+    body = await req.json()
+    st = await self.get()
+    act, val = body.get("action"), body.get("value")
+
+    def apply():
+      if act == "random_body":
+        st.randomize("body")
+      elif act == "random_face":
+        st.randomize("face")
+      elif act == "reset":
+        st.reset()
+      elif act == "pose":
+        st.pose = "T" if val == "T" else "A"
+      elif act == "expression":
+        st.expression = val if val in _expr_names() else "neutral"
+      elif act == "strength":
+        st.strength = float(np.clip(float(val), 0.0, 1.0))
+      elif act == "clear_face":
+        st.target_head = None
+      else:
+        raise web.HTTPBadRequest(text=f"unknown action {act}")
+
+    await self.run(apply)
+    return await self.mesh_response()
+
+  async def face(self, req):
+    reader = await req.multipart()
+    images = []
+    async for part in reader:
+      if part.name == "photo":
+        data = np.frombuffer(await part.read(decode=False), np.uint8)
+        img = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        if img is not None:
+          h, w = img.shape[:2]
+          s = min(1.0, 1280 / max(h, w))
+          if s < 1:
+            img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+          images.append(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    if not images:
+      return web.json_response({"error": "No photo arrived. Use a JPEG or PNG."}, status=400)
+    st = await self.get()
+    try:
+      info = await self.run(st.match_face, images)
+    except ValueError as exc:
+      return web.json_response({"error": str(exc)}, status=422)
+    return await self.mesh_response({"match": info})
+
+  async def export(self, req):
+    q = req.query
+    fmt = q.get("format", "glb")
+    if fmt not in EXPORT_TYPES:
+      return web.json_response({"error": "Format must be glb, fbx or obj."}, status=400)
+    st = await self.get()
+    try:
+      data, name = await self.run(st.export, fmt, "T" if q.get("pose") == "T" else "A",
+                                  "gnm" if q.get("names") == "gnm" else "mixamo", q.get("blendshapes", "1") == "1")
+    except ValueError as exc:
+      return web.json_response({"error": str(exc)}, status=422)
+    except Exception as exc:  # noqa: BLE001  e.g. Blender failed during FBX conversion
+      log.exception("export failed")
+      return web.json_response({"error": f"Export failed: {exc}"}, status=500)
+    stem = q.get("name") or "gnm-body"
+    fname = f"{stem}.{fmt}"
+    return web.Response(body=data, content_type=EXPORT_TYPES[fmt],
+                        headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+  def register(self, router):
+    router.add_get("/studio", self.page)
+    router.add_get("/api/body/topology", self.topology)
+    router.add_get("/api/body/mesh", self.mesh)
+    router.add_post("/api/body/slider", self.slider)
+    router.add_post("/api/body/action", self.action)
+    router.add_post("/api/body/face", self.face)
+    router.add_get("/api/body/export", self.export)
+
+
+def _expr_names():
+  from gnmlive.studio import EXPRESSIONS
+  return EXPRESSIONS.keys()

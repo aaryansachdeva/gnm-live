@@ -30,6 +30,7 @@ from aiohttp import WSMsgType, web
 
 from gnmlive.engine import Engine, FrameResult
 from gnmlive.render import RenderJob, Settings, new_job_dir
+from gnmlive.studio_routes import StudioRoutes
 
 log = logging.getLogger("gnmlive")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -264,6 +265,7 @@ def main():
   web_app.router.add_get("/render/{id}", app.render_status)
   web_app.router.add_post("/render/{id}/cancel", app.render_cancel)
   web_app.router.add_static("/renders/", RENDERS)
+  StudioRoutes(engine, pack, WEB).register(web_app.router)
   web_app.router.add_static("/", WEB)
   print(f"GNM Live ready: http://localhost:{args.port}", flush=True)
   # Model threads are not daemons and TF holds on to SIGTERM: exit at once on Ctrl+C / kill.
