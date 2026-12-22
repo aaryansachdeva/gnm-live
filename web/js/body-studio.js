@@ -166,6 +166,7 @@ function updateCamera(dt) {
 }
 
 canvas.addEventListener('pointerdown', () => { auto = false; });
+window.studio = { camera, controls, rig, release: () => { auto = false; } };  // for scripted shots
 canvas.addEventListener('wheel', () => { auto = false; }, { passive: true });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('dblclick', () => setView(view));
@@ -411,6 +412,7 @@ async function addPhotos(files) {
 }
 
 function clearPhotos() {
+  if (refineJob) { refineJob = 0; status(''); }
   photos.length = 0;
   $('shots').replaceChildren();
   $('source').hidden = true;
@@ -425,11 +427,33 @@ async function matchFace() {
   try {
     const r = await call('/api/body/face', { method: 'POST', body: form });
     apply(r);
-    const m = r.header.match;
-    status(m && m.used < m.photos ? `Face matched from ${m.used} of ${m.photos} photos` : '');
     setView('face');
+    const m = r.header.match;
+    if (m && m.refine) refine(m.refine, m.used < m.photos ? ` (${m.used} of ${m.photos} photos had a face)` : '');
+    else status('');
   } catch (err) {
     status(err.message);
+  }
+}
+
+// The quick preview lands in about a second; Google's full fitter follows in about 20.
+let refineJob = 0;
+async function refine(job, note) {
+  refineJob = job;
+  const t0 = performance.now();
+  const tick = setInterval(() => {
+    if (refineJob === job) status(`Refining your face, ${Math.round((performance.now() - t0) / 1000)} s${note}`, true);
+  }, 250);
+  try {
+    const r = await call(`/api/body/face/refined?job=${job}`);
+    if (refineJob !== job) return;
+    apply(r);
+    status('Face refined');
+  } catch (err) {
+    if (refineJob === job && err.message !== 'superseded') status(err.message);
+  } finally {
+    clearInterval(tick);
+    if (refineJob === job) refineJob = 0;
   }
 }
 

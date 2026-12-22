@@ -49,6 +49,12 @@ class StudioRoutes:
     self.web = web_dir
     self.studio = None
     self.loading = asyncio.Lock()
+    from concurrent.futures import ThreadPoolExecutor
+    from gnmlive.face_fit import FaceFitter
+    self.fitter = FaceFitter()
+    self.fit_pool = ThreadPoolExecutor(1, thread_name_prefix="face-fit")
+    self.fit_job = 0          # bumps on every new face; a stale fit never lands
+    self.fit_task = None
 
   async def get(self):
     async with self.loading:
@@ -99,6 +105,8 @@ class StudioRoutes:
     body = await req.json()
     st = await self.get()
     act, val = body.get("action"), body.get("value")
+    if act in ("random_face", "reset", "clear_face"):
+      self.fit_job += 1  # a face fit still running for older photos must not land on top
 
     def apply():
       if act == "random_body":
@@ -133,10 +141,27 @@ class StudioRoutes:
       return web.json_response({"error": "That photo could not be read. Use a JPEG, PNG or iPhone HEIC."}, status=400)
     st = await self.get()
     try:
-      info = await self.run(st.match_face, images)
+      info = await self.run(st.match_face, images)  # quick preview, about a second
     except ValueError as exc:
       return web.json_response({"error": str(exc)}, status=422)
-    return await self.mesh_response({"match": info})
+    # Then the accurate fit in the background; the page asks for it at /api/body/face/refined.
+    self.fit_job += 1
+    self.fit_task = asyncio.get_running_loop().run_in_executor(self.fit_pool, self.fitter.fit, images)
+    return await self.mesh_response({"match": {**info, "refine": self.fit_job}})
+
+  async def refined(self, req):
+    job = int(req.query.get("job", "0"))
+    if job != self.fit_job or self.fit_task is None:
+      return web.json_response({"error": "superseded"}, status=409)
+    try:
+      ident = await asyncio.shield(self.fit_task)
+    except ValueError as exc:
+      return web.json_response({"error": str(exc)}, status=422)
+    if job != self.fit_job:
+      return web.json_response({"error": "superseded"}, status=409)
+    st = await self.get()
+    await self.run(st.set_face_identity, ident)
+    return await self.mesh_response({"match": {"refined": True}})
 
   async def preview(self, req):
     """A browser-viewable JPEG of any photo, for formats Chrome cannot show (iPhone HEIC)."""
@@ -173,6 +198,7 @@ class StudioRoutes:
     router.add_post("/api/body/slider", self.slider)
     router.add_post("/api/body/action", self.action)
     router.add_post("/api/body/face", self.face)
+    router.add_get("/api/body/face/refined", self.refined)
     router.add_post("/api/image/preview", self.preview)
     router.add_get("/api/body/export", self.export)
 

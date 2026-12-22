@@ -313,7 +313,7 @@ body[data-busy="1"] .panel { opacity: 0.55; pointer-events: none; }
 /* Clean shot: press H. Just the body on the field and the title. */
 body[data-clean] .studio { grid-template-columns: 1fr; grid-template-areas: "bar" "view"; }
 body[data-clean] .panel, body[data-clean] .view-tools, body[data-clean] .links, body[data-clean] .stats,
-body[data-clean] .look { display: none; }
+body[data-clean] .look, body[data-clean] .source { display: none; }
 
 /* Big recording windows (1080p and up): the chrome grows with the frame, so it still reads on a
    phone. The canvas and the tape stay unzoomed so 3D picking and label placement stay exact. */

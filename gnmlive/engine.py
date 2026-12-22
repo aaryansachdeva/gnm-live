@@ -356,7 +356,8 @@ class Engine:
     with self.gmr_lock:
       g = self.gmr.predict_from_rois([image], [groi], camera_to_image=k)
     conf = 1.0 / max(float(np.median(tr.nsig[tr.mask])), 1e-3)
-    return np.asarray(g.identity[0], np.float32), conf
+    from gnmlive.face_fit import cap_identity  # Google's GMR identity cap; GMR alone can overshoot
+    return cap_identity(np.asarray(g.identity[0], np.float32)), conf
 
   # --------------------------------------------------------------- topology
   def topology(self) -> dict[str, np.ndarray]:

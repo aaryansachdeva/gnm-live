@@ -81,7 +81,9 @@ Google's GNM Body (released 2026-12-21, Apache 2.0): one 37,105-vertex body with
 eyes and teeth, a 64-joint rig with full fingers, and Google's 68 named face shapes.
 
 1. **Your face:** take a photo with your webcam or add one to three photos (JPEG, PNG or iPhone
-   HEIC). GNM Head reads your
+   HEIC). A quick preview lands in about a second; Google's full GNM fitter (large landmark and
+   mesh models, then an optimiser against 729 dense landmarks) refines it in about 20 seconds.
+   Several photos of the same person share one identity, which helps with depth. GNM Head reads your
    face and it goes onto the body (Likeness blends it in or out).
 2. **Your body:** sliders in real centimetres: height, shoulder width, chest, waist, hips, leg,
    arm and torso length. Moving one shifts the others the way real bodies vary. Randomize for a

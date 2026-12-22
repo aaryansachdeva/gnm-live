@@ -15,7 +15,7 @@ import pathlib
 import numpy as np
 from scipy.spatial import cKDTree
 
-CACHE = pathlib.Path.home() / ".cache" / "gnmlive" / "body_head_map_v4.npy"
+CACHE = pathlib.Path.home() / ".cache" / "gnmlive" / "body_head_map_v5.npy"
 
 
 def _edge_quads(quads: np.ndarray) -> dict:
@@ -110,10 +110,12 @@ def head_to_body(head, body) -> np.ndarray:
   b_cent = (bt[bq].mean(axis=1) - bt[hidx].mean(0)) * s + ht.mean(0)
   tree = cKDTree(b_cent)
   out = np.full(len(ht), -1, np.int64)
-  for piece in _components(hq, h_edges):
+  pieces = _components(hq, h_edges)
+
+  def walks(piece):
+    """Every complete walk of this piece from seeds near its front-most quad."""
     seed_h = piece[int(np.argmax(h_cent[piece, 2]))]
     _, cands = tree.query(h_cent[seed_h], k=24)
-    found = None
     for seed_b in np.atleast_1d(cands):
       p = list(bq[seed_b])
       for start in range(4):
@@ -121,15 +123,40 @@ def head_to_body(head, body) -> np.ndarray:
           order = [p[(start + d * t) % 4] for t in range(4)]
           got = _walk(hq, bq, h_edges, b_edges, seed_h, int(seed_b), order)
           if got is not None and len(got[1]) == len(piece):
-            found = got
-            break
-        if found:
-          break
-      if found:
-        break
+            yield got[0]
+
+  # Pass 1: the first complete walk per piece. Right for the skin, whose shape is unique.
+  first = []
+  for piece in pieces:
+    found = next(walks(piece), None)
     if found is None:
       raise RuntimeError("GNM Head and GNM Body head topologies did not match")
-    for hv, bv in found[0].items():
+    first.append(found)
+    for hv, bv in found.items():
+      out[hv] = bv
+  # Pass 2: symmetric pieces (eyeballs, iris discs) also complete when walked rotated. With the
+  # templates rigidly aligned on the face (exact after pass 1), keep the walk that lands closest.
+  face = head.vertex_group_mask("hockey_mask")
+  src, dst = bt[out[face]], ht[face]
+  sc, dc = src.mean(0), dst.mean(0)
+  u, _, vt = np.linalg.svd((src - sc).T @ (dst - dc))
+  r = (u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt))]) @ vt).T
+  b_al = (bt - sc) @ r.T + dc
+
+  def score(m):
+    hv = np.fromiter(m.keys(), np.int64)
+    bv = np.fromiter(m.values(), np.int64)
+    return float(np.median(np.linalg.norm(ht[hv] - b_al[bv], axis=1)))
+
+  for piece, current in zip(pieces, first):
+    best, best_s = current, score(current)
+    if best_s < 1e-3:
+      continue
+    for m in walks(piece):
+      sc_m = score(m)
+      if sc_m < best_s:
+        best, best_s = m, sc_m
+    for hv, bv in best.items():
       out[hv] = bv
   if (out < 0).any() or len(np.unique(out)) != len(out):
     raise RuntimeError("GNM Head to GNM Body map is incomplete")

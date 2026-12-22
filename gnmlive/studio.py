@@ -315,9 +315,22 @@ class Studio:
       used += 1
     if total is None:
       raise ValueError("No face found. Use a clear, front-facing photo with good light.")
-    ident = (total / weight).astype(np.float32)
-    self.target_head = np.asarray(self.head(identity=ident), np.float32).reshape(-1, 3)
+    self.set_face_identity((total / weight).astype(np.float32))
     return {"photos": len(images), "used": used}
+
+  def set_face_identity(self, ident: np.ndarray) -> None:
+    """Wear this GNM Head identity (from the quick preview or the full fit)."""
+    # Transfer only what the identity changes (your head minus the average GNM Head), on top of
+    # the body's own average head. Both averages are identical on the face, so the face is exactly
+    # the fitted one, while the neck stays the body's neck instead of GNM Head's differently shaped
+    # neck (up to 4 cm apart), which is what used to leave a ledge under the jaw.
+    if not hasattr(self, "_head_base"):
+      h0 = np.asarray(self.head(identity=np.zeros(self.head.identity_dim, np.float32)), np.float32).reshape(-1, 3)
+      b0 = np.asarray(self.body(identity=np.zeros(self.body.identity_dim, np.float32)), np.float32).reshape(-1, 3)[self.map]
+      self._head_base = (h0, _rigid(b0[self.face_mask], h0[self.face_mask])(b0))
+    h0, b0 = self._head_base
+    hi = np.asarray(self.head(identity=np.asarray(ident, np.float32)), np.float32).reshape(-1, 3)
+    self.target_head = (hi - h0 + b0).astype(np.float32)
 
   # ------------------------------------------------------------------ export
   def export(self, fmt: str, pose: str, names: str, blendshapes: bool) -> tuple[bytes, str]:
