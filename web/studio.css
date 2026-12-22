@@ -116,6 +116,7 @@ body[data-busy="1"] .view-status { top: 50%; transform: translate(-50%, -50%); }
   gap: 16px;
 }
 .seg-pair { display: flex; gap: 10px; }
+.look { position: absolute; top: 2px; right: 24px; }
 
 /* The tape: a measurement label that follows its line on the body. */
 .tape {
@@ -311,11 +312,12 @@ body[data-busy="1"] .panel { opacity: 0.55; pointer-events: none; }
 
 /* Clean shot: press H. Just the body on the field and the title. */
 body[data-clean] .studio { grid-template-columns: 1fr; grid-template-areas: "bar" "view"; }
-body[data-clean] .panel, body[data-clean] .view-tools, body[data-clean] .links, body[data-clean] .stats { display: none; }
+body[data-clean] .panel, body[data-clean] .view-tools, body[data-clean] .links, body[data-clean] .stats,
+body[data-clean] .look { display: none; }
 
 /* Big recording windows (1080p and up): the chrome grows with the frame, so it still reads on a
    phone. The canvas and the tape stay unzoomed so 3D picking and label placement stay exact. */
-.bar, .panel, .view-tools, .stats { zoom: var(--ui, 1); }
+.bar, .panel, .view-tools, .stats, .look { zoom: var(--ui, 1); }
 @media (min-width: 1500px) and (min-height: 950px) {
   :root { --ui: 1.3; }
   .studio { grid-template-columns: 1fr 510px; }

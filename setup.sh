@@ -17,7 +17,7 @@ git submodule update --init
 echo "Creating the Python 3.12 environment (.venv)..."
 uv venv --python 3.12 .venv
 source .venv/bin/activate
-uv pip install -e "vendor/GNM[predict]" aiohttp moderngl
+uv pip install -e "vendor/GNM[predict]" aiohttp moderngl pillow-heif
 
 echo
 echo "Done. Start GNM Live with ./run.sh, then open http://localhost:8765 in Chrome."

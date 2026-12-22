@@ -29,7 +29,8 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 50);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.enablePan = false;
+controls.enablePan = true;  // right-drag, or Shift-drag
+controls.screenSpacePanning = true;
 controls.minDistance = 0.4;
 controls.maxDistance = 9;
 addStudioLights(scene);
@@ -44,6 +45,8 @@ floor.receiveShadow = true;
 scene.add(floor);
 
 let geometry = null;
+let bodyMesh = null;
+let wire = null;
 let bodyTop = 1.71;
 const headCenter = new THREE.Vector3(0, 1.6, 0);
 
@@ -58,10 +61,35 @@ function buildBody(topo) {
   const palette = REGION_COLORS.map((c) => new THREE.Color(c));
   for (let i = 0; i < count; i++) palette[topo.region[i]].toArray(colors, i * 3);
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0 }));
-  mesh.castShadow = true;
-  mesh.frustumCulled = false;
-  scene.add(mesh);
+  bodyMesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.8, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,  // lets the polygon lines sit on top
+  }));
+  bodyMesh.castShadow = true;
+  bodyMesh.frustumCulled = false;
+  scene.add(bodyMesh);
+  // GNM's own quads as lines, sharing the body's vertex buffer so they follow every change.
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', position);
+  wg.setIndex(new THREE.BufferAttribute(topo.edges, 1));
+  wire = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ transparent: true }));
+  wire.frustumCulled = false;
+  wire.visible = false;
+  scene.add(wire);
+}
+
+const LOOKS = ['plaster', 'polygons', 'wire'];
+let look = 'plaster';
+function setLook(next) {
+  look = next;
+  setChecked($('look'), 'look', next);
+  wire.visible = next !== 'plaster';
+  if (next === 'polygons') wire.material.color.set('#1b3bb8'), wire.material.opacity = 0.5;
+  else wire.material.color.set('#f2ede3'), wire.material.opacity = 0.62;
+  // Wire: the body still hides the lines behind it, it just draws no colour of its own.
+  bodyMesh.material.colorWrite = next !== 'wire';
+  bodyMesh.castShadow = next !== 'wire';
+  floor.visible = next !== 'wire';
 }
 
 function setVertices(v) {
@@ -138,6 +166,8 @@ function updateCamera(dt) {
 }
 
 canvas.addEventListener('pointerdown', () => { auto = false; });
+canvas.addEventListener('wheel', () => { auto = false; }, { passive: true });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('dblclick', () => setView(view));
 
 // ------------------------------------------------------------------ tape measure
@@ -200,7 +230,7 @@ function placeTape() {
   projected.copy(tapeAnchor).project(camera);
   const x = (projected.x * 0.5 + 0.5) * rect.width;
   const y = (-projected.y * 0.5 + 0.5) * rect.height;
-  const center = rig.target.clone().project(camera);
+  const center = controls.target.clone().project(camera);
   const left = projected.x < center.x;  // put the label on the outside of the body
   const el = $('tape');
   const w = el.offsetWidth, h = el.offsetHeight;
@@ -353,8 +383,26 @@ async function snap() {
   addPhotos([new File([blob], `camera-${photos.length + 1}.jpg`, { type: 'image/jpeg' })]);
 }
 
+const HEIC = /\.(heic|heif)$/i;
+
+// Chrome cannot show iPhone HEIC photos, so the server turns them into JPEGs first.
+async function viewable(f) {
+  if (!HEIC.test(f.name) && !/hei[cf]/.test(f.type)) return f;
+  const res = await fetch('/api/image/preview', { method: 'POST', body: f });
+  if (!res.ok) throw new Error((await res.json()).error || 'That photo could not be read.');
+  return new File([await res.blob()], f.name.replace(HEIC, '.jpg'), { type: 'image/jpeg' });
+}
+
 async function addPhotos(files) {
-  for (const f of files) if (f.type.startsWith('image/')) photos.push(f);
+  const picked = [...files].filter((f) => f.type.startsWith('image/') || HEIC.test(f.name));
+  if (!picked.length) return;
+  if (picked.some((f) => HEIC.test(f.name))) status('Opening your iPhone photo', true);
+  try {
+    for (const f of picked) photos.push(await viewable(f));
+  } catch (err) {
+    status(err.message);
+    return;
+  }
   photos.splice(0, Math.max(0, photos.length - 3));  // keep the latest three
   const urls = photos.map((f) => URL.createObjectURL(f));
   $('shots').replaceChildren(...urls.map((u) => Object.assign(new Image(), { src: u, alt: 'Face photo' })));
@@ -451,6 +499,7 @@ for (const b of $('pose').querySelectorAll('button')) {
   b.addEventListener('click', () => { setView('body'); post('/api/body/action', { action: 'pose', value: b.dataset.pose }); });
 }
 for (const b of $('views').querySelectorAll('button')) b.addEventListener('click', () => setView(b.dataset.view));
+for (const b of $('look').querySelectorAll('button')) b.addEventListener('click', () => setLook(b.dataset.look));
 for (const b of $('target').querySelectorAll('button')) b.addEventListener('click', () => setTarget(b.dataset.target));
 for (const id of ['format', 'export-pose', 'names', 'blendshapes']) $(id).addEventListener('change', updateExportLabel);
 $('export').addEventListener('click', doExport);
@@ -464,6 +513,7 @@ addEventListener('keydown', (e) => {
   if (k === 'h') document.body.toggleAttribute('data-clean');
   else if (k === 'f') setView('face');
   else if (k === 'b') setView('body');
+  else if (k === 'w') setLook(LOOKS[(LOOKS.indexOf(look) + 1) % LOOKS.length]);
 });
 
 if (DISCORD_URL) {

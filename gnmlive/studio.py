@@ -442,7 +442,11 @@ class Studio:
                       ("mouth_sock", 5)):
       if name in self.body.vertex_group_names:
         region[self.body.vertex_group_mask(name)] = rid
-    return {"triangles": tris, "region": region}
+    # GNM's real polygons (quads), as unique edges, for the Polygons and Wire looks.
+    q = np.asarray(self.body.quads, np.int64)
+    e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]])
+    e = np.unique(np.sort(e, axis=1), axis=0).astype(np.uint32)
+    return {"triangles": tris, "region": region, "edges": e.reshape(-1)}
 
   def state(self) -> dict:
     return {"sliders": self.slider_values(), "face": self.target_head is not None, "strength": self.strength,

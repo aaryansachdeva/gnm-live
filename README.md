@@ -80,7 +80,8 @@ Open **http://localhost:8765/studio** (or **Make your 3D body** on the start scr
 Google's GNM Body (released 2026-12-21, Apache 2.0): one 37,105-vertex body with head, hands,
 eyes and teeth, a 64-joint rig with full fingers, and Google's 68 named face shapes.
 
-1. **Your face:** take a photo with your webcam or add one to three photos. GNM Head reads your
+1. **Your face:** take a photo with your webcam or add one to three photos (JPEG, PNG or iPhone
+   HEIC). GNM Head reads your
    face and it goes onto the body (Likeness blends it in or out).
 2. **Your body:** sliders in real centimetres: height, shoulder width, chest, waist, hips, leg,
    arm and torso length. Moving one shifts the others the way real bodies vary. Randomize for a
@@ -97,7 +98,9 @@ Preview expressions (smile, surprise, wink, frown) and A/T pose from the viewpor
 Made for screen recording: the camera frames itself (a head close-up beside your photo while you
 work on the face, a slow turntable of the whole body otherwise), and every body slider draws its
 tape measure on the body with the number in big type. Keys: **H** hides everything but the body,
-**F** frames the face, **B** the whole body. Drag to orbit; double-click to hand the camera back.
+**F** frames the face, **B** the whole body, **W** cycles the look (Plaster, Polygons with GNM's
+quad mesh drawn on the body, or Wire). Drag to orbit, right-drag or Shift-drag to pan, scroll or
+pinch to zoom; double-click to hand the camera back.
 Record at 1280x800 or 1920x1080; the interface scales up for 1080p windows.
 
 Limits of Google's preview model: geometry only (no hair, clothing or skin texture), and no pose

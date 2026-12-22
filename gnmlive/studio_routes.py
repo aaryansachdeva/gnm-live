@@ -6,9 +6,36 @@ import asyncio
 import json
 import logging
 
+import io
+
 import cv2
 import numpy as np
 from aiohttp import web
+from PIL import Image, ImageOps
+
+try:  # iPhone photos (HEIC/HEIF)
+  from pillow_heif import register_heif_opener
+  register_heif_opener()
+except ImportError:  # pragma: no cover
+  pass
+
+
+def decode_image(data: bytes, longest: int = 1280) -> np.ndarray | None:
+  """Any photo (JPEG, PNG, WebP, iPhone HEIC) to an upright RGB array, longest side <= `longest`."""
+  img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)  # honours EXIF rotation
+  if img is not None:
+    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+  else:
+    try:
+      pil = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+      img = np.asarray(pil.convert("RGB"))
+    except Exception:
+      return None
+  h, w = img.shape[:2]
+  s = min(1.0, longest / max(h, w))
+  if s < 1:
+    img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
+  return np.ascontiguousarray(img)
 
 log = logging.getLogger("gnmlive.studio")
 EXPORT_TYPES = {"glb": "model/gltf-binary", "fbx": "application/octet-stream", "obj": "text/plain"}
@@ -99,22 +126,26 @@ class StudioRoutes:
     images = []
     async for part in reader:
       if part.name == "photo":
-        data = np.frombuffer(await part.read(decode=False), np.uint8)
-        img = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        img = await asyncio.get_running_loop().run_in_executor(None, decode_image, await part.read(decode=False))
         if img is not None:
-          h, w = img.shape[:2]
-          s = min(1.0, 1280 / max(h, w))
-          if s < 1:
-            img = cv2.resize(img, (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)
-          images.append(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+          images.append(img)
     if not images:
-      return web.json_response({"error": "No photo arrived. Use a JPEG or PNG."}, status=400)
+      return web.json_response({"error": "That photo could not be read. Use a JPEG, PNG or iPhone HEIC."}, status=400)
     st = await self.get()
     try:
       info = await self.run(st.match_face, images)
     except ValueError as exc:
       return web.json_response({"error": str(exc)}, status=422)
     return await self.mesh_response({"match": info})
+
+  async def preview(self, req):
+    """A browser-viewable JPEG of any photo, for formats Chrome cannot show (iPhone HEIC)."""
+    data = await req.read()
+    img = await asyncio.get_running_loop().run_in_executor(None, decode_image, data)
+    if img is None:
+      return web.json_response({"error": "That photo could not be read. Use a JPEG, PNG or iPhone HEIC."}, status=400)
+    ok, jpg = cv2.imencode(".jpg", cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    return web.Response(body=jpg.tobytes(), content_type="image/jpeg")
 
   async def export(self, req):
     q = req.query
@@ -142,6 +173,7 @@ class StudioRoutes:
     router.add_post("/api/body/slider", self.slider)
     router.add_post("/api/body/action", self.action)
     router.add_post("/api/body/face", self.face)
+    router.add_post("/api/image/preview", self.preview)
     router.add_get("/api/body/export", self.export)
 
 

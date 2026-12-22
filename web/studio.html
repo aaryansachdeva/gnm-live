@@ -32,6 +32,11 @@
       </div>
       <p class="view-status" id="view-status" role="status">Loading Google's GNM Body</p>
       <p class="stats" id="stats"></p>
+      <div class="seg look" role="radiogroup" aria-label="Look" id="look">
+        <button type="button" role="radio" aria-checked="true" data-look="plaster">Plaster</button>
+        <button type="button" role="radio" aria-checked="false" data-look="polygons">Polygons</button>
+        <button type="button" role="radio" aria-checked="false" data-look="wire">Wire</button>
+      </div>
       <div class="view-tools">
         <div class="chips" role="radiogroup" aria-label="Expression" id="expressions"></div>
         <div class="seg-pair">
@@ -106,7 +111,7 @@
       </section>
     </aside>
   </div>
-  <input type="file" id="photo-files" accept="image/*" multiple hidden>
+  <input type="file" id="photo-files" accept="image/*,.heic,.heif" multiple hidden>
   <script type="module" src="js/body-studio.js"></script>
 </body>
 </html>
